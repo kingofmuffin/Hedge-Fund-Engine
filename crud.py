@@ -94,40 +94,47 @@ def create_transaction(db: Session, transaction: schemas.TransactionCreate):
     
     if not target:
         raise ValueError("Hedef cüzdan veya havuz bulunamadı!")
+
+    try:
     
-    if transaction.type == models.TransactionType.BUY:
-        if target.balance < total_cost:
-            raise ValueError("Yetersiz nakit bakiye (Usdt)!")
-        target.balance -= total_cost
-        amount_change = transaction.amount
-    else:
-        target.balance += total_cost
-        amount_change = -transaction.amount
+        if transaction.type == models.TransactionType.BUY:
+            if target.balance < total_cost:
+                raise ValueError("Yetersiz nakit bakiye (Usdt)!")
+            target.balance -= total_cost
+            amount_change = transaction.amount
+        else:
+            target.balance += total_cost
+            amount_change = -transaction.amount
 
-    position = db.query(models.Position).filter(position_filter, models.Position.asset_id == asset.id).first()
+        position = db.query(models.Position).filter(position_filter, models.Position.asset_id == asset.id).first()
 
-    if position:
-        position.amount = float(position.amount) + amount_change
-        if position.amount < 0:
-            raise ValueError("Elinizde satacak kadar kripto varlık pozisyonu yok!")
-    else:
-        if amount_change < 0:
-            raise ValueError("Elinizde olmayan bir varlığı satamazsınız!")
-        position = models.Position(**new_position_kwargs, amount=amount_change)
-        db.add(position)
+        if position:
+            position.amount = float(position.amount) + amount_change
+            if position.amount < 0:
+                raise ValueError("Elinizde satacak kadar kripto varlık pozisyonu yok!")
+        else:
+            if amount_change < 0:
+                raise ValueError("Elinizde olmayan bir varlığı satamazsınız!")
+            position = models.Position(**new_position_kwargs, amount=amount_change)
+            db.add(position)
 
-    db_tx = models.Transaction(
-        symbol=transaction.symbol.upper(),
-        type=transaction.type,
-        amount=transaction.amount,
-        price=transaction.price,
-        wallet_id=transaction.wallet_id,
-        pool_id=transaction.pool_id
-    )
-    db.add(db_tx)
-    db.commit()
-    db.refresh(db_tx)
-    return db_tx
+        db_tx = models.Transaction(
+            symbol=transaction.symbol.upper(),
+            type=transaction.type,
+            amount=transaction.amount,
+            price=transaction.price,
+            wallet_id=transaction.wallet_id,
+            pool_id=transaction.pool_id
+        )
+        db.add(db_tx)
+        db.commit()
+        db.refresh(db_tx)
+        return db_tx
+
+    except Exception as e:
+        db.rollback()
+        raise e
+
 
 
 

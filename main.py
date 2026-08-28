@@ -8,7 +8,7 @@ from database import engine, get_db
 
 from routers import user,wallet, pool, transaction, market
 
-models.Base.metadata.create_all(bind=engine)
+
 
 app = FastAPI(
     title="Finans Motoru", 
@@ -59,6 +59,11 @@ def login_for_access_token(
         data={"sub": str(db_user.id), "role": db_user.role}, 
         expires_delta=access_token_expires
     )
-    
-    # Dış dünyaya endüstri standardı JSON paketi fırlatıyoruz
+
     return {"access_token": token_sinyali, "token_type": "bearer"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    models.Base.metadata.create_all(bind=engine)
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

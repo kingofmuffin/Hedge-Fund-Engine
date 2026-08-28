@@ -60,7 +60,7 @@ class TransactionType(str, enum.Enum):
     Buy="Buy"
     Sell="Sell"
 
-class Transction(Base):
+class Transaction(Base):
     __tablename__="transactions"
     id = Column(Integer, primary_key=True, index=True)
     symbol = Column(String, index =True)
